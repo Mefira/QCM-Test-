@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QCM Virtualisation & Cloud Computing</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0d0a1a;
+    --panel:    #130f24;
+    --panel2:   #1a1430;
+    --border:   #2a1f50;
+    --accent:   #a855f7;
+    --accent2:  #7c3aed;
+    --accent3:  #f59e0b;
+    --correct:  #10b981;
+    --wrong:    #ef4444;
+    --text:     #e2e8f0;
+    --muted:    #6b5fa0;
+    --glow:     0 0 24px rgba(168,85,247,.28);
+    --glow2:    0 0 32px rgba(124,58,237,.32);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEXAGONAL GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(168,85,247,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(168,85,247,.05) 1px, transparent 1px),
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124,58,237,.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 90%, rgba(168,85,247,.08) 0%, transparent 60%);
+    background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 52px 24px 36px;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(168,85,247,.1);
+    border: 1px solid rgba(168,85,247,.35);
+    border-radius: 999px;
+    padding: 6px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem;
+    color: var(--accent);
+    letter-spacing: .12em;
+    margin-bottom: 20px;
+    animation: fadeSlideDown .6s ease both;
+  }
+  .hero-badge .dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.6s ease infinite;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5.5vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1.08;
+    animation: fadeSlideDown .7s ease .1s both;
+  }
+  .hero h1 .line1 { display: block; color: var(--text); }
+  .hero h1 .line2 {
+    display: block;
+    background: linear-gradient(135deg, #a855f7, #ec4899, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: .95rem;
+    font-weight: 400;
+    animation: fadeSlideDown .7s ease .2s both;
+  }
+  .hero-parts {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+    animation: fadeSlideDown .7s ease .3s both;
+  }
+  .part-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(168,85,247,.3);
+    color: var(--muted);
+    letter-spacing: .06em;
+  }
+
+  /* ── STICKY SCOREBOARD ── */
+  .scoreboard {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    padding: 12px 20px;
+    background: rgba(13,10,26,.88);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    animation: fadeSlideDown .6s ease .35s both;
+    flex-wrap: wrap;
+  }
+  .score-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .82rem;
+  }
+  .score-pill .label { color: var(--muted); font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; }
+  .score-pill .value { font-size: 1.35rem; font-weight: 700; color: var(--accent); transition: color .3s; }
+  .score-pill .value.green  { color: var(--correct); }
+  .score-pill .value.orange { color: var(--accent3); }
+
+  .progress-bar-wrap {
+    flex: 1; min-width: 180px; max-width: 280px;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  }
+  .progress-label { display: flex; justify-content: space-between; font-size: .65rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .progress-track {
+    height: 6px;
+    background: var(--panel2);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7c3aed, #a855f7, #ec4899);
+    border-radius: 999px;
+    width: 0%;
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── PART NAVIGATION TABS ── */
+  .part-nav {
+    max-width: 900px;
+    margin: 32px auto 0;
+    padding: 0 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 1;
+  }
+  .part-tab {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--panel);
+    cursor: pointer;
+    transition: all .22s;
+    text-align: center;
+  }
+  .part-tab:hover { border-color: var(--accent); background: rgba(168,85,247,.08); }
+  .part-tab.active {
+    border-color: var(--accent);
+    background: rgba(168,85,247,.15);
+    box-shadow: var(--glow);
+  }
+  .part-tab .tab-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .62rem;
+    color: var(--accent);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .part-tab .tab-name {
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .part-tab .tab-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .6rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .part-tab .tab-done {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    margin-left: 6px;
+    vertical-align: middle;
+    transition: background .3s;
+  }
+  .part-tab.complete .tab-done { background: var(--correct); box-shadow: 0 0 6px rgba(16,185,129,.5); }
+
+  /* ── PART SECTION HEADER ── */
+  .part-header {
+    max-width: 900px;
+    margin: 24px auto 0;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+  .part-header-inner {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .part-icon {
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+  .part-header-text .part-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem;
+    color: var(--accent);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .part-header-text h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+  }
+  .part-header-text p {
+    font-size: .8rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── QUESTION CARDS ── */
+  .qcm-grid {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 20px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .q-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 30px;
+    transition: border-color .3s, box-shadow .3s;
+    animation: cardReveal .45s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+  .q-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: linear-gradient(180deg, #a855f7, #ec4899);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .q-card.answered::before { opacity: 1; }
+  .q-card.answered { border-color: rgba(168,85,247,.25); }
+
+  .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem;
+    color: var(--accent);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .q-num::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .q-pts {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .62rem;
+    color: var(--accent3);
+    background: rgba(245,158,11,.1);
+    border: 1px solid rgba(245,158,11,.25);
+    border-radius: 999px;
+    padding: 2px 10px;
+    white-space: nowrap;
+  }
+  .q-text {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+
+  /* ── OPTIONS ── */
+  .options { display: flex; flex-direction: column; gap: 9px; }
+  .opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .2s cubic-bezier(.4,0,.2,1);
+    background: var(--panel2);
+    position: relative;
+  }
+  .opt:hover:not(.disabled) {
+    border-color: var(--accent);
+    background: rgba(168,85,247,.07);
+    transform: translateX(5px);
+    box-shadow: var(--glow);
+  }
+  .opt-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    font-weight: 700;
+    width: 26px; height: 26px;
+    min-width: 26px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    transition: all .2s;
+    margin-top: 1px;
+  }
+  .opt-text {
+    font-size: .92rem;
+    line-height: 1.5;
+    color: var(--text);
+    transition: color .2s;
+    flex: 1;
+  }
+  .opt-icon {
+    font-size: 1rem;
+    opacity: 0;
+    transition: opacity .2s;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  /* CORRECT */
+  .opt.correct {
+    border-color: var(--correct) !important;
+    background: rgba(16,185,129,.1) !important;
+    transform: none !important;
+    box-shadow: 0 0 18px rgba(16,185,129,.18);
+    animation: correctPop .4s cubic-bezier(.4,0,.2,1);
+  }
+  .opt.correct .opt-letter { background: var(--correct); border-color: var(--correct); color: white; }
+  .opt.correct .opt-text   { color: #6ee7b7; }
+  .opt.correct .opt-icon   { opacity: 1; color: var(--correct); }
+
+  /* WRONG */
+  .opt.wrong {
+    border-color: var(--wrong) !important;
+    background: rgba(239,68,68,.09) !important;
+    transform: none !important;
+    animation: shake .38s ease;
+  }
+  .opt.wrong .opt-letter { background: var(--wrong); border-color: var(--wrong); color: white; }
+  .opt.wrong .opt-text   { color: #fca5a5; }
+  .opt.wrong .opt-icon   { opacity: 1; color: var(--wrong); }
+
+  .opt.disabled { cursor: not-allowed; pointer-events: none; }
+
+  /* ── RESULT BADGE ── */
+  .q-result-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 6px 14px;
+    border-radius: 8px;
+    width: fit-content;
+  }
+  .q-result-badge.show { display: flex; }
+  .q-result-badge.ok { background: rgba(16,185,129,.13); color: var(--correct); border: 1px solid rgba(16,185,129,.3); }
+  .q-result-badge.ko { background: rgba(239,68,68,.11); color: var(--wrong); border: 1px solid rgba(239,68,68,.3); }
+
+  /* ── PART NAVIGATION BUTTONS ── */
+  .part-controls {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .btn-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 30px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .22s;
+  }
+  .btn-nav:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(168,85,247,.1);
+    box-shadow: var(--glow);
+  }
+  .btn-nav:disabled { opacity: .3; cursor: not-allowed; }
+  .btn-nav.primary {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-color: transparent;
+    box-shadow: 0 4px 20px rgba(124,58,237,.35);
+  }
+  .btn-nav.primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(124,58,237,.5);
+  }
+  .part-indicator {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .part-dots {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 6px;
+  }
+  .part-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all .3s;
+    cursor: pointer;
+  }
+  .part-dot.active  { background: var(--accent); box-shadow: 0 0 8px rgba(168,85,247,.5); transform: scale(1.3); }
+  .part-dot.visited { background: var(--correct); }
+
+  /* ── RESULTS OVERLAY ── */
+  #results-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,10,26,.93);
+    backdrop-filter: blur(22px);
+    z-index: 200;
+    place-items: center;
+    padding: 20px;
+  }
+  #results-overlay.show { display: grid; }
+
+  .results-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 52px 44px;
+    max-width: 560px;
+    width: 100%;
+    text-align: center;
+    animation: popIn .5s cubic-bezier(.34,1.56,.64,1);
+    position: relative;
+    overflow: hidden;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .results-panel::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 8%; right: 8%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #a855f7, #ec4899, #f59e0b, transparent);
+  }
+
+  .results-emoji { font-size: 3.8rem; margin-bottom: 14px; animation: bounceIn .6s .2s both; }
+  .results-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: 6px; }
+  .results-subtitle { color: var(--muted); font-size: .88rem; margin-bottom: 32px; line-height: 1.5; }
+
+  /* Ring */
+  .results-score-ring {
+    position: relative;
+    width: 155px; height: 155px;
+    margin: 0 auto 28px;
+  }
+  .results-score-ring svg { transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: var(--panel2); stroke-width: 10; }
+  .ring-fill  { fill: none; stroke-width: 10; stroke-linecap: round;
+                stroke-dasharray: 408; stroke-dashoffset: 408;
+                transition: stroke-dashoffset 1.6s cubic-bezier(.4,0,.2,1) .3s; }
+  .ring-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ring-pts   { font-family: 'JetBrains Mono', monospace; font-size: 2.3rem; font-weight: 700; line-height: 1; }
+  .ring-total { font-size: .72rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* Stats grid */
+  .results-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .stat-box {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 10px;
+  }
+  .stat-box .stat-val { font-size: 1.5rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-box .stat-lab { font-size: .62rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-top: 4px; }
+  .stat-box.correct-box .stat-val { color: var(--correct); }
+  .stat-box.wrong-box   .stat-val { color: var(--wrong); }
+  .stat-box.grey-box    .stat-val { color: var(--muted); }
+
+  /* Part breakdown */
+  .part-breakdown {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+    text-align: left;
+  }
+  .pb-title { font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; font-family: 'JetBrains Mono', monospace; }
+  .pb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .pb-label { font-size: .78rem; color: var(--text); flex: 1; }
+  .pb-bar-wrap { width: 80px; height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+  .pb-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #a855f7, #ec4899); transition: width 1s ease .4s; width: 0%; }
+  .pb-score { font-family: 'JetBrains Mono', monospace; font-size: .72rem; color: var(--accent); white-space: nowrap; }
+
+  .results-grade {
+    font-size: 1.05rem;
+    font-weight: 700;
+    padding: 11px 22px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+    display: inline-block;
+  }
+
+  .btn-retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 34px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+    box-shadow: 0 4px 20px rgba(124,58,237,.4);
+  }
+  .btn-retry:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,58,237,.5); }
+
+  /* ── SUBMIT BUTTON ── */
+  .submit-zone {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+    position: relative;
+    z-index: 1;
+  }
+  .btn-submit {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent), #ec4899);
+    border: none;
+    border-radius: 16px;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .25s;
+    box-shadow: 0 4px 28px rgba(124,58,237,.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 36px rgba(124,58,237,.5); }
+
+  /* ── HIDDEN PARTS ── */
+  .part-section { display: none; }
+  .part-section.active { display: block; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeSlideDown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes cardReveal    { from{opacity:0;transform:translateY(22px)}  to{opacity:1;transform:translateY(0)} }
+  @keyframes correctPop    { 0%{transform:scale(.97)} 50%{transform:scale(1.02)} 100%{transform:scale(1)} }
+  @keyframes shake         { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-6px)} 40%,80%{transform:translateX(6px)} }
+  @keyframes popIn         { from{opacity:0;transform:scale(.85)} to{opacity:1;transform:scale(1)} }
+  @keyframes bounceIn      { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.2)} 100%{transform:scale(1);opacity:1} }
+  @keyframes pulse         { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:640px){
+    .q-card{padding:20px 16px}
+    .scoreboard{gap:8px}
+    .results-panel{padding:32px 20px}
+    .results-stats{grid-template-columns:1fr 1fr 1fr}
+    .part-nav{gap:6px}
+    .part-tab .tab-name{font-size:.68rem}
+    .results-stats .stat-val{font-size:1.2rem}
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ HERO ══ -->
+<div class="hero">
+  <div class="hero-badge"><span class="dot"></span> Évaluation Complète · 2025/2026</div>
+  <h1>
+    <span class="line1">Virtualisation</span>
+    <span class="line2">&amp; Cloud Computing</span>
+  </h1>
+  <p class="hero-sub">50 questions · 2 points par question · Score sur 100</p>
+  <div class="hero-parts">
+    <span class="part-chip">P1 — Généralités · 14 Q</span>
+    <span class="part-chip">P2 — Hyperviseur · 13 Q</span>
+    <span class="part-chip">P3 — Solutions · 11 Q</span>
+    <span class="part-chip">P4 — Cloud · 12 Q</span>
+  </div>
+</div>
+
+<!-- ══ STICKY SCOREBOARD ══ -->
+<div class="scoreboard">
+  <div class="score-pill" style="flex-direction:column;align-items:flex-start;gap:2px;">
+    <span class="label">Score</span>
+    <span class="value" id="live-score">0 <span style="font-size:.75rem;color:var(--muted)">/100</span></span>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-label">
+      <span id="pb-label">0 / 50 répondues</span>
+      <span id="pb-pct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+  <div class="score-pill" style="flex-direction:column;align-items:flex-start;gap:2px;">
+    <span class="label">Correctes</span>
+    <span class="value green" id="live-correct">0</span>
+  </div>
+  <div class="score-pill" style="flex-direction:column;align-items:flex-start;gap:2px;">
+    <span class="label">Erreurs</span>
+    <span class="value orange" id="live-wrong">0</span>
+  </div>
+</div>
+
+<!-- ══ PART NAVIGATION TABS ══ -->
+<div class="part-nav" id="part-nav">
+  <div class="part-tab active" onclick="goToPart(0)" id="tab-0">
+    <div class="tab-num">Partie 1</div>
+    <div class="tab-name">Généralités & Concepts</div>
+    <div class="tab-count">14 questions <span class="tab-done" id="done-0"></span></div>
+  </div>
+  <div class="part-tab" onclick="goToPart(1)" id="tab-1">
+    <div class="tab-num">Partie 2</div>
+    <div class="tab-name">Hyperviseur & Architectures</div>
+    <div class="tab-count">13 questions <span class="tab-done" id="done-1"></span></div>
+  </div>
+  <div class="part-tab" onclick="goToPart(2)" id="tab-2">
+    <div class="tab-num">Partie 3</div>
+    <div class="tab-name">Solutions & Pratique</div>
+    <div class="tab-count">11 questions <span class="tab-done" id="done-2"></span></div>
+  </div>
+  <div class="part-tab" onclick="goToPart(3)" id="tab-3">
+    <div class="tab-num">Partie 4</div>
+    <div class="tab-name">Cloud Computing</div>
+    <div class="tab-count">12 questions <span class="tab-done" id="done-3"></span></div>
+  </div>
+</div>
+
+<!-- ══ PART SECTIONS (generated by JS) ══ -->
+<div id="parts-container"></div>
+
+<!-- ══ PART CONTROLS ══ -->
+<div class="part-controls">
+  <button class="btn-nav" id="btn-prev" onclick="navigate(-1)" disabled>← Précédent</button>
+  <div class="part-indicator">
+    <div id="part-label">Partie 1 / 4</div>
+    <div class="part-dots">
+      <div class="part-dot active" onclick="goToPart(0)" id="dot-0"></div>
+      <div class="part-dot" onclick="goToPart(1)" id="dot-1"></div>
+      <div class="part-dot" onclick="goToPart(2)" id="dot-2"></div>
+      <div class="part-dot" onclick="goToPart(3)" id="dot-3"></div>
+    </div>
+  </div>
+  <button class="btn-nav primary" id="btn-next" onclick="navigate(1)">Suivant →</button>
+</div>
+
+<!-- ══ SUBMIT ══ -->
+<div class="submit-zone">
+  <button class="btn-submit" onclick="showResults()">
+    <span>🏁</span> Voir mes résultats finaux
+  </button>
+</div>
+
+<!-- ══ RESULTS OVERLAY ══ -->
+<div id="results-overlay">
+  <div class="results-panel">
+    <div class="results-emoji" id="res-emoji">🏆</div>
+    <div class="results-title" id="res-title">Résultats</div>
+    <div class="results-subtitle" id="res-subtitle"></div>
+
+    <div class="results-score-ring">
+      <svg width="155" height="155" viewBox="0 0 140 140">
+        <circle class="ring-track" cx="70" cy="70" r="65"/>
+        <circle class="ring-fill" id="ring-fill" cx="70" cy="70" r="65"/>
+      </svg>
+      <div class="ring-center">
+        <span class="ring-pts" id="res-score">0</span>
+        <span class="ring-total">/100</span>
+      </div>
+    </div>
+
+    <div class="results-stats">
+      <div class="stat-box correct-box">
+        <div class="stat-val" id="res-correct">0</div>
+        <div class="stat-lab">✓ Correctes</div>
+      </div>
+      <div class="stat-box wrong-box">
+        <div class="stat-val" id="res-wrong">0</div>
+        <div class="stat-lab">✗ Erreurs</div>
+      </div>
+      <div class="stat-box grey-box">
+        <div class="stat-val" id="res-skip">0</div>
+        <div class="stat-lab">— Ignorées</div>
+      </div>
+    </div>
+
+    <div class="part-breakdown" id="part-breakdown">
+      <div class="pb-title">Score par partie</div>
+      <!-- filled by JS -->
+    </div>
+
+    <div class="results-grade" id="res-grade"></div>
+    <button class="btn-retry" onclick="location.reload()">🔄 Recommencer</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   DATA — 50 questions, 4 parties
+═══════════════════════════════════════════════════ */
+const PARTS = [
+  { title: "Généralités et Concepts de la Virtualisation", icon: "💡", color: "#7c3aed", count: 14 },
+  { title: "L'Hyperviseur et les Architectures",           icon: "🖥️", color: "#a855f7", count: 13 },
+  { title: "Solutions de Virtualisation et Pratique",      icon: "🛠️", color: "#ec4899", count: 11 },
+  { title: "Cloud Computing — Introduction",               icon: "☁️", color: "#f59e0b", count: 12 }
+];
+
+const QUESTIONS = [
+  // ── PARTIE 1 ── 14 questions
+  { p:0, q:"1. Selon le cours, où la virtualisation trouve-t-elle ses origines théoriques en 1936 ?",
+    opts:["Avec le premier ordinateur électronique","Avec la Machine de Turing dans le domaine de la logique","Avec le développement du langage C","Avec la création d'IBM"], c:1 },
+  { p:0, q:"2. Quel est le premier grand acteur industriel à avoir développé la virtualisation dans les années 1970 ?",
+    opts:["Microsoft","Apple","IBM","VMware"], c:2 },
+  { p:0, q:"3. La virtualisation est avant tout :",
+    opts:["Une méthodologie de prestation de services","Une approche technologique permettant de simuler des ressources matérielles","Un langage de programmation","Un type de réseau informatique"], c:1 },
+  { p:0, q:"4. Quels types de ressources matérielles la virtualisation permet-elle de simuler ?",
+    opts:["CPU et Mémoire uniquement","Disque et Réseau uniquement","CPU, Mémoire, Disque et Réseau","Carte mère et alimentation uniquement"], c:2 },
+  { p:0, q:"5. La virtualisation est un mécanisme qui consiste à :",
+    opts:["Faire fonctionner un seul système sur plusieurs serveurs physiques","Faire fonctionner plusieurs systèmes, serveurs ou applications sur un même serveur physique","Remplacer tous les serveurs physiques par des ordinateurs de bureau","Augmenter la consommation énergétique des data centers"], c:1 },
+  { p:0, q:"6. Lequel des éléments suivants n'est PAS un défi majeur relevé par la virtualisation ?",
+    opts:["La réduction des coûts matériels","L'augmentation de la consommation énergétique","La garantie de la haute disponibilité (migration, clonage)","L'administration système allégée"], c:1 },
+  { p:0, q:"7. Que permet de faire la virtualisation dans le cadre du développement d'applications ?",
+    opts:["Tester de nouvelles applications uniquement sur du matériel dédié","Créer des environnements de développement et de test multiples sur une seule machine","Ralentir le processus de test pour plus de sécurité","Interdire l'utilisation de différents systèmes d'exploitation"], c:1 },
+  { p:0, q:"8. Comment se présente un disque dur pour une machine virtuelle ?",
+    opts:["Comme un disque dur physique séparé","Comme un fichier dans le système de fichiers de la machine hôte","Comme une clé USB","Comme une partition spéciale du disque dur principal"], c:1 },
+  { p:0, q:"9. Quel est le nom du format de disque dur virtuel utilisé par Oracle ?",
+    opts:["VHD","VMDK","VDI","OVF"], c:2 },
+  { p:0, q:"10. Lequel de ces énoncés décrit le mieux la 'virtualisation d'applications' ?",
+    opts:["Exécuter plusieurs systèmes d'exploitation sur un même serveur","Exécuter une application de manière encapsulée, indépendamment du système d'exploitation sous-jacent","Regrouper plusieurs serveurs physiques en un seul","Créer un réseau local virtuel"], c:1 },
+  { p:0, q:"11. La virtualisation qui permet d'exécuter plusieurs OS différents sur une seule machine, de façon isolée, est la :",
+    opts:["Virtualisation de stockage","Virtualisation de réseau","Virtualisation des systèmes d'exploitation","Virtualisation d'applications"], c:2 },
+  { p:0, q:"12. La virtualisation de stockage permet de :",
+    opts:["Regrouper plusieurs périphériques de stockage physiques en une seule ressource simulée","Augmenter la vitesse du processeur","Créer des réseaux privés virtuels","Virtualiser une application métier"], c:0 },
+  { p:0, q:"13. Quel est l'objectif principal d'un VLAN (Virtual Local Area Network) ?",
+    opts:["Créer une connexion sécurisée sur un réseau public","Regrouper des machines de façon logique et non physique","Émuler un ordinateur complet","Gérer les ressources de stockage"], c:1 },
+  { p:0, q:"14. Le concept SDN (Software Defined Networking) permet de :",
+    opts:["Gérer les ressources réseau virtuel de manière centralisée sans accès manuel aux composants physiques","Créer des disques durs virtuels","Installer plusieurs OS sur un ordinateur","Chiffrer les connexions internet"], c:0 },
+
+  // ── PARTIE 2 ── 13 questions
+  { p:1, q:"15. Qu'est-ce qu'un hyperviseur ?",
+    opts:["Un système d'exploitation comme Windows ou Linux","Une application métier pour la gestion de bases de données","Une couche logicielle permettant la virtualisation et la gestion des machines virtuelles","Un type de matériel serveur très puissant"], c:2 },
+  { p:1, q:"16. Quel est le rôle principal de l'hyperviseur ?",
+    opts:["Compiler du code source","Allouer aux VM les ressources de la machine hôte et assurer leur isolation","Naviguer sur internet","Créer des documents texte"], c:1 },
+  { p:1, q:"17. Un hyperviseur de type 1 est aussi appelé :",
+    opts:["Hyperviseur host-métal","Hyperviseur bare-métal (bare-metal)","Hyperviseur logiciel","Hyperviseur applicatif"], c:1 },
+  { p:1, q:"18. Où s'exécute un hyperviseur de type 1 ?",
+    opts:["À l'intérieur d'un système d'exploitation comme une application","Directement sur le matériel (le serveur nu)","Sur un autre hyperviseur","Dans le cloud"], c:1 },
+  { p:1, q:"19. Lequel des suivants est un exemple d'hyperviseur de type 1 ?",
+    opts:["Oracle VirtualBox","VMware Workstation","Microsoft Hyper-V","Parallels Desktop"], c:2 },
+  { p:1, q:"20. Où s'exécute un hyperviseur de type 2 ?",
+    opts:["Directement sur le matériel","À l'intérieur d'un autre système d'exploitation (l'hôte)","Sur une carte mémoire","Dans le firmware de la carte mère"], c:1 },
+  { p:1, q:"21. Lequel des suivants est un exemple d'hyperviseur de type 2 ?",
+    opts:["KVM","VMware vSphere","XenServer","Oracle VirtualBox"], c:3 },
+  { p:1, q:"22. Quel est le principal avantage d'un hyperviseur de type 1 par rapport au type 2 ?",
+    opts:["Il peut exécuter plusieurs hyperviseurs en même temps","Il est plus simple à installer","Il peut allouer davantage de ressources aux VM car il est directement lié au matériel","Il est toujours gratuit"], c:2 },
+  { p:1, q:"23. Quel est l'inconvénient majeur d'un hyperviseur de type 2 ?",
+    opts:["Il ne peut faire fonctionner qu'une seule VM à la fois","Il ne fonctionne que sur Mac","Il ne peut pas fournir autant de ressources car il partage avec le système d'exploitation hôte","Il est toujours payant"], c:2 },
+  { p:1, q:"24. Dans l'architecture de 'virtualisation complète', le système d'exploitation invité :",
+    opts:["Est modifié pour s'adapter à l'hyperviseur","N'a pas conscience qu'il est virtualisé","Nécessite des pilotes spécifiques appelés 'suppléments invités'","Ne peut pas être Windows"], c:1 },
+  { p:1, q:"25. Qu'est-ce que la 'para-virtualisation' ?",
+    opts:["Une technique où l'OS invité est modifié (ajout de pilotes) pour améliorer les performances","La simulation complète du matériel sans modification de l'OS","Un type de virtualisation réservé aux bases de données","L'isolation des applications dans des conteneurs"], c:0 },
+  { p:1, q:"26. À quoi servent les 'VMware Tools', 'XenServer Tools' ou 'VirtualBox Guest Additions' ?",
+    opts:["Ce sont des antivirus pour machines virtuelles","Ce sont des pilotes (drivers) pour optimiser les performances et l'interaction de la VM avec l'hôte","Ce sont des jeux intégrés","Ce sont des outils pour formater le disque dur"], c:1 },
+  { p:1, q:"27. La virtualisation matérielle (Intel VT-x, AMD SVM) est une technologie qui :",
+    opts:["Rend la virtualisation impossible","Nécessite une modification matérielle du processeur pour de meilleures performances","Est uniquement logicielle","Est obsolète depuis les années 90"], c:1 },
+
+  // ── PARTIE 3 ── 11 questions
+  { p:2, q:"28. Parmi les solutions suivantes, laquelle est un logiciel de virtualisation libre et gratuit (open source) ?",
+    opts:["Microsoft Hyper-V","VMware Workstation Pro","Oracle VirtualBox","Parallels Desktop"], c:2 },
+  { p:2, q:"29. À quoi sert le 'Pack d'extension' (Extension Pack) de VirtualBox ?",
+    opts:["À ajouter des fonctionnalités avancées comme le support USB 2.0/3.0 et l'affichage à distance (VRDP)","À transformer VirtualBox en hyperviseur de type 1","À désinstaller VirtualBox","À accélérer la navigation internet de l'hôte"], c:0 },
+  { p:2, q:"30. Le Pack d'extension de VirtualBox est-il lié à un système d'exploitation hôte spécifique ?",
+    opts:["Vrai, il est différent pour Windows, Linux et Mac.","Faux, il est unique et peut être installé sur n'importe quel système hôte."], c:1 },
+  { p:2, q:"31. Une 'Appliance virtuelle' est :",
+    opts:["Un nouveau type de serveur physique","Une machine virtuelle préconfigurée, prête à l'emploi, contenant un OS et une application","Un logiciel pour créer des disques durs","Un type de réseau virtuel"], c:1 },
+  { p:2, q:"32. Quel est le format ouvert standard (non compressé) utilisé pour distribuer les appliances virtuelles ?",
+    opts:["VHD","VMDK","OVF","ISO"], c:2 },
+  { p:2, q:"33. L'extension de fichier OVA correspond à :",
+    opts:["Un disque dur virtuel Apple","Une archive (souvent au format tar) contenant des fichiers OVF","Un fichier de configuration réseau","Un système d'exploitation"], c:1 },
+  { p:2, q:"34. Avec VirtualBox, quel mode d'accès réseau doit-on choisir pour que la VM soit vue sur le réseau comme une machine physique avec sa propre adresse IP ?",
+    opts:["NAT","Accès par pont (Bridge)","Réseau interne","Aucune connexion"], c:1 },
+  { p:2, q:"35. Quel mode réseau permet à une VM d'accéder à Internet via l'hôte, sans être directement accessible depuis l'extérieur ?",
+    opts:["NAT","Accès par pont","Réseau interne","Réseau privé hôte"], c:0 },
+  { p:2, q:"36. Pour permettre à plusieurs VMs de communiquer entre elles, mais sans accès à l'hôte ni à l'extérieur, quel mode réseau est le plus approprié ?",
+    opts:["NAT","Accès par pont","Réseau interne","Réseau NAT"], c:2 },
+  { p:2, q:"37. Quel est le rôle des 'Suppléments Invités' (Guest Additions) dans VirtualBox ?",
+    opts:["Installer un antivirus","Améliorer l'intégration de la souris, la gestion graphique et permettre les dossiers partagés","Formater le disque de la VM","Changer le nom de la VM"], c:1 },
+  { p:2, q:"38. Où s'installent les 'Suppléments Invités' ?",
+    opts:["Sur la machine hôte","À l'intérieur de la machine virtuelle (l'OS invité)","Dans le BIOS de l'ordinateur","Ils n'ont pas besoin d'être installés"], c:1 },
+
+  // ── PARTIE 4 ── 12 questions
+  { p:3, q:"39. Selon l'introduction du cours, comment le Cloud Computing est-il défini par rapport à la virtualisation ?",
+    opts:["Comme une technologie similaire à la virtualisation","Comme une approche technologique, alors que la virtualisation est une méthodologie de service","Comme une approche méthodique de prestations de services (une méthodologie)","Comme un type de virtualisation de stockage"], c:2 },
+  { p:3, q:"40. Le tableau comparatif du cours indique que le principe du Cloud Computing est :",
+    opts:["Le partage des ressources au travers d'un hyperviseur","La convergence et la mutualisation modulaire des ressources","La création de plusieurs environnements simulés à partir d'un système physique","L'émulation de machines anciennes"], c:1 },
+  { p:3, q:"41. Le principe de la virtualisation est :",
+    opts:["La convergence et la mutualisation modulaire des ressources","Le partage des ressources au travers d'un hyperviseur","La fourniture de services à la demande via Internet","L'automatisation des ressources virtuelles"], c:1 },
+  { p:3, q:"42. Le Cloud Computing peut être considéré comme :",
+    opts:["L'étape supérieure qui utilise la virtualisation pour regrouper et automatiser des ressources à la demande","Une technologie totalement indépendante de la virtualisation","Un synonyme de virtualisation","Un type de logiciel antivirus"], c:0 },
+  { p:3, q:"43. Le cours mentionne l'étude de cas pratiques de quels fournisseurs de Cloud ?",
+    opts:["Amazon Web Services (AWS) et Alibaba Cloud","Microsoft Azure et Google Cloud","IBM Cloud et Oracle Cloud","DigitalOcean et Vultr"], c:1 },
+  { p:3, q:"44. Parmi les défis relevés par la virtualisation, lequel est un prérequis essentiel pour le fonctionnement du Cloud Computing ?",
+    opts:["La réduction du temps de restauration","L'agrégation des charges d'inactivité et la consolidation de serveurs","La compatibilité des applications","Le test de nouvelles applications"], c:1 },
+  { p:3, q:"45. 'Regroupement et automatisation des ressources virtuelles pour une utilisation à la demande'. Cette phrase du cours définit :",
+    opts:["La virtualisation","L'hyperviseur","Le Cloud Computing","Le VLAN"], c:2 },
+  { p:3, q:"46. Le cours aborde la virtualisation de réseau. Lequel de ces concepts est fondamental pour la mise en réseau dans le cloud ?",
+    opts:["Le partage de fichiers","Le VPN (Virtual Private Network)","L'impression virtuelle","La virtualisation d'applications"], c:1 },
+  { p:3, q:"47. En se basant sur les avantages de la virtualisation, lequel est le plus directement lié aux promesses du Cloud Computing (élasticité, self-service) ?",
+    opts:["La réduction du coût du matériel","L'équilibrage des charges","La possibilité de cloner et déployer rapidement des machines virtuelles","La réduction du temps de restauration"], c:2 },
+  { p:3, q:"48. L'architecture de 'cloisonnement/isolation' (avec LXC, OpenVZ) est à la base de quelle technologie moderne étroitement liée au Cloud ?",
+    opts:["Les bases de données relationnelles","La conteneurisation (Docker)","Les feuilles de calcul","Les clients lourds"], c:1 },
+  { p:3, q:"49. Pour déployer une application web de manière scalable dans le cloud, quel atout de la virtualisation est mis à profit ?",
+    opts:["Assurer la compatibilité des applications","L'équilibrage des charges (load balancing)","Minimiser les coûts matériels uniquement","Tester de nouvelles applications"], c:1 },
+  { p:3, q:"50. Le volume horaire total du cours est de 45h (15h CM, 10h TD, 15h TP, 5h TPE) pour 3 crédits. Cela souligne l'importance de :",
+    opts:["N'apprendre que la théorie","Équilibrer la théorie (CM, TD) et la pratique (TP, TPE)","Ignorer les travaux pratiques","Se concentrer uniquement sur les examens finaux"], c:1 }
+];
+
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let score = 0, answered = 0, correct = 0, wrong = 0;
+const answeredQ = {};
+let currentPart = 0;
+const LETTERS = ['A','B','C','D'];
+
+// Per-part tracking
+const partStats = [
+  { correct:0, total:14 },
+  { correct:0, total:13 },
+  { correct:0, total:11 },
+  { correct:0, total:12 }
+];
+
+/* ═══════════════════════════════════════════════════
+   BUILD INTERFACE
+═══════════════════════════════════════════════════ */
+const container = document.getElementById('parts-container');
+
+PARTS.forEach((part, pi) => {
+  const section = document.createElement('div');
+  section.className = 'part-section' + (pi === 0 ? ' active' : '');
+  section.id = `section-${pi}`;
+
+  // Part header
+  section.innerHTML = `
+    <div class="part-header">
+      <div class="part-header-inner">
+        <div class="part-icon" style="background:${part.color}22;border:1.5px solid ${part.color}44">
+          ${part.icon}
+        </div>
+        <div class="part-header-text">
+          <div class="part-tag">Partie ${pi+1} · ${part.count} questions</div>
+          <h2>${part.title}</h2>
+          <p>2 points par question</p>
+        </div>
+      </div>
+    </div>
+    <div class="qcm-grid" id="grid-${pi}"></div>
+  `;
+  container.appendChild(section);
+
+  // Build questions for this part
+  const grid = section.querySelector(`#grid-${pi}`);
+  const pQuestions = QUESTIONS.filter(q => q.p === pi);
+
+  pQuestions.forEach((q, localIdx) => {
+    const globalIdx = QUESTIONS.indexOf(q);
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.id = `card-${globalIdx}`;
+    card.style.animationDelay = `${localIdx * 0.04}s`;
+
+    const opts = q.opts.map((opt, oi) => `
+      <div class="opt" id="opt-${globalIdx}-${oi}" onclick="handleAnswer(${globalIdx},${oi})">
+        <span class="opt-letter">${LETTERS[oi] || String.fromCharCode(65+oi)}</span>
+        <span class="opt-text">${opt}</span>
+        <span class="opt-icon" id="icon-${globalIdx}-${oi}"></span>
+      </div>
+    `).join('');
+
+    card.innerHTML = `
+      <div class="q-num">Q${String(globalIdx+1).padStart(2,'0')} — Question ${globalIdx+1}<span class="q-pts">2 pts</span></div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">${opts}</div>
+      <div class="q-result-badge" id="badge-${globalIdx}"></div>
+    `;
+    grid.appendChild(card);
+  });
+});
+
+/* ═══════════════════════════════════════════════════
+   ANSWER HANDLER
+═══════════════════════════════════════════════════ */
+function handleAnswer(gi, chosen) {
+  if (answeredQ[gi] !== undefined) return;
+  answeredQ[gi] = chosen;
+  answered++;
+
+  const q = QUESTIONS[gi];
+  const isCorrect = chosen === q.c;
+  const card = document.getElementById(`card-${gi}`);
+  card.classList.add('answered');
+
+  // Disable all options
+  for (let i = 0; i < q.opts.length; i++) {
+    document.getElementById(`opt-${gi}-${i}`).classList.add('disabled');
+  }
+
+  const chosenEl  = document.getElementById(`opt-${gi}-${chosen}`);
+  const correctEl = document.getElementById(`opt-${gi}-${q.c}`);
+  const badge     = document.getElementById(`badge-${gi}`);
+
+  if (isCorrect) {
+    chosenEl.classList.add('correct');
+    document.getElementById(`icon-${gi}-${chosen}`).textContent = '✓';
+    score += 2;
+    correct++;
+    partStats[q.p].correct++;
+    badge.textContent = '✓ Bonne réponse ! +2 pts';
+    badge.className = 'q-result-badge show ok';
+  } else {
+    chosenEl.classList.add('wrong');
+    document.getElementById(`icon-${gi}-${chosen}`).textContent = '✗';
+    correctEl.classList.add('correct');
+    document.getElementById(`icon-${gi}-${q.c}`).textContent = '✓';
+    wrong++;
+    badge.textContent = `✗ Mauvaise réponse. Bonne réponse : ${LETTERS[q.c] || String.fromCharCode(65+q.c)}`;
+    badge.className = 'q-result-badge show ko';
+  }
+
+  updateScoreboard();
+  checkPartComplete(q.p);
+}
+
+/* ═══════════════════════════════════════════════════
+   SCOREBOARD
+═══════════════════════════════════════════════════ */
+function updateScoreboard() {
+  document.getElementById('live-score').innerHTML =
+    `${score} <span style="font-size:.75rem;color:var(--muted)">/100</span>`;
+  document.getElementById('live-correct').textContent = correct;
+  document.getElementById('live-wrong').textContent = wrong;
+
+  const pct = Math.round((answered / 50) * 100);
+  document.getElementById('pb-label').textContent = `${answered} / 50 répondues`;
+  document.getElementById('pb-pct').textContent = `${pct}%`;
+  document.getElementById('progress-fill').style.width = `${pct}%`;
+}
+
+function checkPartComplete(pi) {
+  const pQuestions = QUESTIONS.filter(q => q.p === pi);
+  const allAnswered = pQuestions.every(q => answeredQ[QUESTIONS.indexOf(q)] !== undefined);
+  if (allAnswered) {
+    const tab = document.getElementById(`tab-${pi}`);
+    tab.classList.add('complete');
+    document.getElementById(`dot-${pi}`).classList.add('visited');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════ */
+function goToPart(pi) {
+  // Hide all
+  document.querySelectorAll('.part-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.part-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.part-dot').forEach(d => d.classList.remove('active'));
+
+  // Show target
+  document.getElementById(`section-${pi}`).classList.add('active');
+  document.getElementById(`tab-${pi}`).classList.add('active');
+  document.getElementById(`dot-${pi}`).classList.add('active');
+
+  currentPart = pi;
+  document.getElementById('part-label').textContent = `Partie ${pi+1} / 4`;
+  document.getElementById('btn-prev').disabled = pi === 0;
+  document.getElementById('btn-next').disabled = pi === 3;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function navigate(dir) {
+  const next = currentPart + dir;
+  if (next >= 0 && next <= 3) goToPart(next);
+}
+
+/* ═══════════════════════════════════════════════════
+   RESULTS
+═══════════════════════════════════════════════════ */
+function showResults() {
+  const unanswered = 50 - answered;
+
+  document.getElementById('res-score').textContent    = score;
+  document.getElementById('res-correct').textContent  = correct;
+  document.getElementById('res-wrong').textContent    = wrong;
+  document.getElementById('res-skip').textContent     = unanswered;
+
+  // Ring
+  const circumference = 408;
+  const progress = score / 100;
+  const offset   = circumference - circumference * progress;
+  const ring     = document.getElementById('ring-fill');
+
+  let ringColor;
+  if      (score >= 80) ringColor = '#10b981';
+  else if (score >= 60) ringColor = '#f59e0b';
+  else                  ringColor = '#ef4444';
+
+  ring.style.stroke = ringColor;
+  setTimeout(() => { ring.style.strokeDashoffset = offset; }, 100);
+
+  // Grade
+  let emoji, title, subtitle, gradeTxt, gradeBg;
+  if (score === 100) {
+    emoji='🏆';title='Score Parfait !';subtitle='Maîtrise totale de la Virtualisation & du Cloud !';
+    gradeTxt='A+ — Excellent';gradeBg='rgba(16,185,129,.15)';
+  } else if (score >= 88) {
+    emoji='🌟';title='Très bien !';subtitle='Excellente maîtrise du programme.';
+    gradeTxt='A — Très bien';gradeBg='rgba(16,185,129,.12)';
+  } else if (score >= 72) {
+    emoji='👍';title='Bien !';subtitle='Bonne connaissance globale du cours.';
+    gradeTxt='B — Bien';gradeBg='rgba(16,185,129,.1)';
+  } else if (score >= 56) {
+    emoji='📚';title='Assez bien';subtitle='Quelques notions à consolider.';
+    gradeTxt='C — Assez bien';gradeBg='rgba(245,158,11,.12)';
+  } else if (score >= 40) {
+    emoji='⚠️';title='Passable';subtitle='Des lacunes importantes à combler. Relisez le cours !';
+    gradeTxt='D — Passable';gradeBg='rgba(245,158,11,.1)';
+  } else {
+    emoji='📖';title='Insuffisant';subtitle='Reprenez l\'ensemble du cours et retentez l\'évaluation.';
+    gradeTxt='F — Insuffisant';gradeBg='rgba(239,68,68,.12)';
+  }
+
+  document.getElementById('res-emoji').textContent    = emoji;
+  document.getElementById('res-title').textContent    = title;
+  document.getElementById('res-subtitle').textContent = subtitle;
+
+  const gradeEl = document.getElementById('res-grade');
+  gradeEl.textContent          = gradeTxt;
+  gradeEl.style.background     = gradeBg;
+  gradeEl.style.color          = ringColor;
+  gradeEl.style.border         = `1px solid ${ringColor}50`;
+
+  // Per-part breakdown
+  const breakdown = document.getElementById('part-breakdown');
+  breakdown.innerHTML = '<div class="pb-title">Score par partie</div>';
+  PARTS.forEach((part, pi) => {
+    const ps     = partStats[pi];
+    const pts    = ps.correct * 2;
+    const maxPts = ps.total * 2;
+    const pct    = Math.round((ps.correct / ps.total) * 100);
+    const row    = document.createElement('div');
+    row.className = 'pb-row';
+    row.innerHTML = `
+      <span class="pb-label">${part.icon} P${pi+1}</span>
+      <div class="pb-bar-wrap"><div class="pb-bar" style="width:${pct}%"></div></div>
+      <span class="pb-score">${pts}/${maxPts}</span>
+    `;
+    breakdown.appendChild(row);
+  });
+
+  document.getElementById('results-overlay').classList.add('show');
+}
+
+// Init
+goToPart(0);
+updateScoreboard();
+</script>
+</body>
+</html>
